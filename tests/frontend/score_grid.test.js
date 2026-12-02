@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  emptyGrid, gridFromScore, isFilled, needsSuperTiebreak, SCORE_COLUMNS, scoreFromGrid, setsWon, winnerSide,
+  emptyGrid, gridFromScore, isFilled, needsSuperTiebreak, readScore, SCORE_COLUMNS, scoreFromGrid, setsWon, winnerSide,
 } from '../../src/utils/scoreGrid'
 
 const grid = (set1 = ['', ''], set2 = ['', ''], stb = ['', '']) => ({ set1, set2, stb })
@@ -59,6 +59,7 @@ describe('sets and winner', () => {
     expect(needsSuperTiebreak(grid(['6', '4'], ['6', '3']))).toBe(false)
     expect(needsSuperTiebreak(grid(['6', '4']))).toBe(false)
     expect(needsSuperTiebreak(emptyGrid())).toBe(false)
+    expect(needsSuperTiebreak(grid(['4', '6'], ['2', '1']))).toBe(false)   // second set not over yet
   })
 
   it('names the winner only when the score decides the match', () => {
@@ -68,6 +69,7 @@ describe('sets and winner', () => {
     expect(winnerSide(grid(['6', '4'], ['3', '6']), BEST_OF_3)).toBeNull()      // super tiebreak missing
     expect(winnerSide(grid(['6', '4']), BEST_OF_3)).toBeNull()                  // one set is not a match
     expect(winnerSide(emptyGrid(), BEST_OF_3)).toBeNull()
+    expect(winnerSide(grid(['6', '4'], ['2', '1']), BEST_OF_3)).toBeNull()      // 2-1 is not a set
   })
 
   it('decides one set formats with their only set', () => {
@@ -88,5 +90,45 @@ describe('score columns', () => {
     expect(BEST_OF_3.map((c) => c.key)).toEqual(['set1', 'set2', 'stb'])
     expect(PRO_SET).toHaveLength(1)
     expect(SINGLE_SET).toHaveLength(1)
+  })
+})
+
+describe('readScore', () => {
+  const read = (g, columns = BEST_OF_3, points) => readScore(g, columns, points)
+
+  it('reads a finished match', () => {
+    expect(read(grid(['6', '4'], ['7', '6']))).toEqual({ status: 'decided', winner: 1 })
+    expect(read(grid(['6', '4'], ['3', '6'], ['8', '10']))).toEqual({ status: 'decided', winner: 2 })
+    expect(read(grid(['8', '6']), PRO_SET)).toEqual({ status: 'decided', winner: 1 })
+  })
+
+  it('calls a score that stops before the end unfinished (a retirement)', () => {
+    expect(read(grid(['4', '6']))).toEqual({ status: 'unfinished' })                       // after the first set
+    expect(read(grid(['4', '6'], ['1', '2']))).toEqual({ status: 'unfinished' })           // during the second set
+    expect(read(grid(['2', '4']))).toEqual({ status: 'unfinished' })                       // during the first set
+    expect(read(grid(['6', '4'], ['3', '6']))).toEqual({ status: 'unfinished' })           // before the super tiebreak
+    expect(read(grid(['6', '4'], ['3', '6'], ['7', '5']))).toEqual({ status: 'unfinished' }) // during it
+    expect(read(grid(['6', '6']))).toEqual({ status: 'unfinished' })                       // in the tiebreak
+    expect(read(grid(['5', '3']), PRO_SET)).toEqual({ status: 'unfinished' })
+  })
+
+  it('uses the super tiebreak points of the format', () => {
+    expect(read(grid(['6', '4'], ['3', '6'], ['7', '5']), BEST_OF_3, 7)).toEqual({ status: 'decided', winner: 1 })
+  })
+
+  it('knows an empty grid', () => {
+    expect(read(emptyGrid())).toEqual({ status: 'empty' })
+  })
+
+  it('rejects scores that cannot happen', () => {
+    const message = (g, columns) => read(g, columns).message
+    expect(message(grid(['6', '']))).toMatch('dos dois jogadores')
+    expect(message(grid(['', ''], ['6', '4']))).toMatch('em ordem')
+    expect(message(grid(['0', '0']))).toMatch('0-0')
+    expect(message(grid(['8', '6']))).toMatch('inválido')
+    expect(message(grid(['7', '3']))).toMatch('inválido')
+    expect(message(grid(['2', '1'], ['6', '4']))).toMatch('último set')
+    expect(message(grid(['6', '4'], ['6', '3'], ['10', '8']))).toMatch('já tinha vencedor')
+    expect(message(grid(['9', '5']), PRO_SET)).toMatch('inválido')
   })
 })

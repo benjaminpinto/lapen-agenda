@@ -124,7 +124,8 @@ const MatchCard = ({ match }) => {
   const isCompleted = match.status === 'completed'
   const isWO = isCompleted && match.score?.includes('W.O.')
   const woComment = isWO ? match.score.replace(/^W\.O\.\s*-?\s*/, '').trim() : ''
-  const sets = isCompleted && !isWO && match.score ? match.score.split(', ').map(set => set.split('-')) : []
+  const isRetired = isCompleted && !isWO && /\s*ret\.$/.test(match.score || '')
+  const sets = isCompleted && !isWO && match.score ? match.score.replace(/\s*ret\.$/, '').split(', ').map(set => set.split('-')) : []
 
   const Line = ({ side }) => {
     const name = side === 0 ? match.player1_name : match.player2_name
@@ -145,6 +146,7 @@ const MatchCard = ({ match }) => {
           </span>
         ))}
         {isWO && <span className="text-xs font-bold text-muted-foreground">{won ? 'W.O.' : ''}</span>}
+        {isRetired && !won && <span className="text-xs font-bold text-muted-foreground" data-testid={`ranking-match-${match.id}-ret`}>ret.</span>}
         {isCompleted && (
           <span className={`w-10 text-right text-xs font-semibold tabular-nums ${pts > 0 ? 'text-primary' : 'text-muted-foreground'}`}>
             {pts > 0 ? '+' : ''}{pts}

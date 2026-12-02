@@ -1760,6 +1760,44 @@ paths:
         '200':
           description: Payment status
 
+  /api/ranking/matches/{match_id}/result:
+    post:
+      tags:
+        - Statistics
+      summary: Record a ranking match result
+      description: |
+        Same score rules as POST /api/statistics/match-result, including retirements ("4-6, 1-2 ret.").
+        A retirement scores ranking points as played: the unfinished set adds its games but no set.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: match_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - score
+                - winner_id
+              properties:
+                score:
+                  type: string
+                  example: "4-6, 1-2 ret."
+                winner_id:
+                  type: integer
+      responses:
+        '200':
+          description: Result recorded
+        '400':
+          $ref: '#/components/responses/BadRequestError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
   /api/statistics/match-result:
     post:
       tags:
@@ -1782,6 +1820,14 @@ paths:
                   type: integer
                 winner_name:
                   type: string
+                score:
+                  type: string
+                  description: |
+                    Score from player 1's point of view. A finished match only has sets that really end
+                    (6-0..6-4, 7-5, 7-6; super tiebreak to 10 by 2). A match stopped by a retirement keeps the
+                    score as played followed by "ret." (e.g. "4-6, 1-2 ret."): finished sets plus at most one
+                    unfinished last set, with the match still undecided; the winner is the player who did not retire.
+                  example: "6-4, 3-6, 10-8"
                 player1_sets:
                   type: integer
                 player2_sets:

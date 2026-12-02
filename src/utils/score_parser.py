@@ -37,7 +37,8 @@ def _parse_set(part):
     g1, g2 = map(int, part.split('-'))
     return g1, g2
 
-def validate_score(score_text, match_format='best_of_3_super_tb', super_tiebreak_points=10, strict=False):
+def validate_score(score_text, match_format='best_of_3_super_tb', super_tiebreak_points=10, strict=False,
+                   allow_retired=False):
     """
     Validate score text for logical consistency.
     Returns (is_valid, error_message).
@@ -45,9 +46,13 @@ def validate_score(score_text, match_format='best_of_3_super_tb', super_tiebreak
     Defaults keep the original behaviour (best of 3 with a 10-point super tiebreak, lenient sets).
     Tournaments pass their own format and points, and strict=True to accept only sets that can really end
     (6-0..6-4, 7-5, 7-6) instead of anything up to 7 games.
+    allow_retired=True also accepts a score ending in 'ret.' (see validate_retired_score).
     """
     if not score_text or score_text.startswith('W.O.'):
         return True, None
+
+    if allow_retired and strip_retirement(score_text)[1]:
+        return validate_retired_score(score_text, match_format, super_tiebreak_points)
 
     if match_format in SINGLE_SET_FORMATS:
         return _validate_single_set(score_text, match_format)
@@ -191,26 +196,31 @@ def parse_score(score_text):
     Parse score text into stats dict
     
     Args:
-        score_text: String like "6-4, 3-6, 10-8" or "2-1"
+        score_text: String like "6-4, 3-6, 10-8" or "2-1", or a retirement like "6-4, 2-1 ret."
     
     Returns:
         dict: {'p1_sets': int, 'p2_sets': int, 'p1_games': int, 'p2_games': int}
+
+    A retirement counts as played: the unfinished last set adds its games but no set.
     """
     if not score_text:
         return {'p1_sets': 0, 'p2_sets': 0, 'p1_games': 0, 'p2_games': 0}
     
-    sets = score_text.split(', ')
+    text, retired = strip_retirement(score_text)
+    sets = text.split(', ')
     p1_sets = p1_games = p2_sets = p2_games = 0
     
     has_super_tiebreak = False
-    for set_score in sets:
+    for index, set_score in enumerate(sets):
         try:
             g1, g2 = map(int, set_score.split('-'))
             p1_games += g1
             p2_games += g2
-            if g1 > g2:
+            complete = _is_complete_super_tiebreak(g1, g2) if index == 2 else _is_complete_regular_set(g1, g2)
+            unfinished = retired and index == len(sets) - 1 and not complete
+            if g1 > g2 and not unfinished:
                 p1_sets += 1
-            elif g2 > g1:
+            elif g2 > g1 and not unfinished:
                 p2_sets += 1
             if max(g1, g2) >= 10:
                 has_super_tiebreak = True

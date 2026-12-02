@@ -39,6 +39,22 @@ class TestParseScore:
         assert r['p1_sets'] == 2  # first + third set counted (abc skipped)
         assert r['has_super_tiebreak'] is True  # 10-8 still detected
 
+    def test_retirement_counts_the_unfinished_set_games_but_not_the_set(self):
+        r = parse_score('4-6, 1-2 ret.')
+        assert r == {'p1_sets': 0, 'p2_sets': 1, 'p1_games': 5, 'p2_games': 8, 'has_super_tiebreak': False}
+
+    def test_retirement_between_sets_keeps_the_finished_set(self):
+        r = parse_score('4-6 ret.')
+        assert (r['p1_sets'], r['p2_sets'], r['p1_games'], r['p2_games']) == (0, 1, 4, 6)
+
+    def test_retirement_in_the_first_set(self):
+        r = parse_score('2-4 ret.')
+        assert (r['p1_sets'], r['p2_sets'], r['p1_games'], r['p2_games']) == (0, 0, 2, 4)
+
+    def test_retirement_during_the_super_tiebreak(self):
+        r = parse_score('6-4, 3-6, 7-5 ret.')
+        assert (r['p1_sets'], r['p2_sets']) == (1, 1)
+
 
 class TestValidateScore:
     def test_valid_two_set(self):
@@ -111,3 +127,28 @@ class TestValidateScore:
         """Reproduces the bad record id=111 from production"""
         ok, err = validate_score('6-2, 6-4, 0-0')
         assert ok is False
+
+
+class TestValidateRetiredScore:
+    def test_retirement_accepted_when_allowed(self):
+        assert validate_score('4-6, 1-2 ret.', strict=True, allow_retired=True) == (True, None)
+        assert validate_score('4-6 ret.', strict=True, allow_retired=True) == (True, None)
+        assert validate_score('6-4, 3-6, 7-5 ret.', strict=True, allow_retired=True) == (True, None)
+
+    def test_retirement_rejected_unless_allowed(self):
+        ok, _ = validate_score('4-6, 1-2 ret.', strict=True)
+        assert ok is False
+
+    def test_retirement_needs_an_undecided_match(self):
+        ok, err = validate_score('6-4, 6-3 ret.', strict=True, allow_retired=True)
+        assert ok is False
+        assert 'decidida' in err
+
+    def test_only_the_last_set_can_be_unfinished(self):
+        ok, _ = validate_score('2-1, 6-4 ret.', strict=True, allow_retired=True)
+        assert ok is False
+
+    def test_strict_rejects_an_unfinished_set_without_retirement(self):
+        ok, err = validate_score('6-2, 4-2', strict=True, allow_retired=True)
+        assert ok is False
+        assert '4-2' in err

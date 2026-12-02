@@ -9,6 +9,7 @@ from src.logger import get_logger
 from src.services.draw_engine import DrawEngine
 from src.services.points_calculator import PointsCalculator
 from src.services.ranking_config import RankingConfigService
+from src.utils.score_parser import validate_score
 
 logger = get_logger()
 ranking_bp = Blueprint('ranking', __name__, url_prefix='/api/ranking')
@@ -272,6 +273,10 @@ def submit_match_result(match_id):
     
     if match['status'] == 'completed':
         return jsonify({'error': 'Resultado já registrado'}), 400
+    
+    is_valid, error_msg = validate_score(score, strict=True, allow_retired=True)
+    if not is_valid:
+        return jsonify({'error': f'Placar inválido: {error_msg}'}), 400
     
     try:
         # Parse score

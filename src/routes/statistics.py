@@ -24,7 +24,7 @@ def add_match_result():
     if not winner_name or not score or (not schedule_id and not ranking_match_id):
         return jsonify({'error': 'Dados incompletos'}), 400
     
-    is_valid, error_msg = validate_score(score)
+    is_valid, error_msg = validate_score(score, strict=True, allow_retired=True)
     if not is_valid:
         return jsonify({'error': f'Placar inválido: {error_msg}'}), 400
     

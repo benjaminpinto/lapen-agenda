@@ -133,3 +133,25 @@ class TestMatchResultScoreValidation:
             token = _login(client)
             resp = _post(client, token, setup_db['schedule_id'], 'W.O. - motivo')
             assert resp.status_code == 201
+
+    def test_retirement_accepted(self, setup_db):
+        from main import app
+        with app.test_client() as client:
+            token = _login(client)
+            resp = _post(client, token, setup_db['schedule_id'], '6-4, 2-1 ret.')
+            assert resp.status_code == 201
+
+    def test_unfinished_score_without_retirement_rejected(self, setup_db):
+        """Like '6-2, 4-2' (accepted before): an unfinished set is only valid as a retirement"""
+        from main import app
+        with app.test_client() as client:
+            token = _login(client)
+            resp = _post(client, token, setup_db['schedule_id'], '6-2, 4-2')
+            assert resp.status_code == 400
+
+    def test_retirement_of_a_decided_match_rejected(self, setup_db):
+        from main import app
+        with app.test_client() as client:
+            token = _login(client)
+            resp = _post(client, token, setup_db['schedule_id'], '6-4, 6-3 ret.')
+            assert resp.status_code == 400

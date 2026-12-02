@@ -257,3 +257,23 @@ def test_atomic_claim_blocks_race_when_status_flips_mid_call(setup_db, monkeypat
 
     assert before == after
     db.close()
+
+
+def test_retirement_scores_points_as_played(setup_db):
+    """ITF: the score stays as played. P1 retires at 4-6, 1-2: the unfinished set adds games, not a set."""
+    from src.utils.score_parser import parse_score
+    db = get_db()
+    parsed = parse_score('4-6, 1-2 ret.')
+    _update_match_result(db, 9999, 9992, '4-6, 1-2 ret.', 'none',
+                         parsed['p1_sets'], parsed['p2_sets'], parsed['p1_games'], parsed['p2_games'], 9991)
+    db.commit()
+
+    match = db.execute("SELECT * FROM ranking_matches WHERE id = 9999").fetchone()
+    assert (match['sets_p1'], match['sets_p2'], match['games_p1'], match['games_p2']) == (0, 1, 5, 8)
+    # default config: win 100, loss 25, set +10/-10, game +1/-1
+    assert (match['points_p1'], match['points_p2']) == (25 - 10 + 5 - 8, 100 + 10 + 8 - 5)
+    assert match['wo_type'] == 'none'
+
+    loser = db.execute("SELECT * FROM ranking_participants WHERE season_id = 9999 AND user_id = 9991").fetchone()
+    assert (loser['wins'], loser['losses'], loser['wo_losses']) == (0, 1, 0)
+    db.close()

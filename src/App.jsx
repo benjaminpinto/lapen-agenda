@@ -6,6 +6,7 @@ import {ToastProvider} from './contexts/ToastContext'
 import {ThemeProvider} from './contexts/ThemeContext'
 import Header from './components/Header'
 import MobileNav from './components/MobileNav'
+import QuadraLivreNotice from './components/QuadraLivreNotice'
 import Home from './components/Home'
 import AdminLogin from './components/admin/AdminLogin'
 import AdminDashboard from './components/admin/AdminDashboard'
@@ -229,6 +230,7 @@ function Router({ isAdminAuthenticated, setIsAdminAuthenticated }) {
           </Routes>
         </main>
         <MobileNav />
+        <QuadraLivreNotice />
       </div>
       <Toaster />
     </BrowserRouter>

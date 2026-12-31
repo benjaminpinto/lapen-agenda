@@ -33,7 +33,7 @@ export default function QuadraLivreNotice() {
         <DialogHeader>
           <DialogTitle id="quadralivre-title" className="!leading-tight">O LAPEN agora está no QuadraLivre</DialogTitle>
           <DialogDescription>
-            Suas reservas, jogos e ranking já estão lá. Você já tem conta: não precisa fazer outro cadastro.
+            Reserve por lá: aqui ficou só para consulta. Suas reservas, jogos e ranking já estão lá, e você já tem conta.
           </DialogDescription>
         </DialogHeader>
 

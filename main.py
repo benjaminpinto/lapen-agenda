@@ -30,6 +30,7 @@ from src.routes.admin_tournament_schedule import admin_tournament_schedule_bp
 from src.database import init_db
 from src.email_service import init_mail
 from src.logger import setup_logger
+from src.read_only import refuse_changes
 
 
 app = Flask(__name__, static_folder='dist')
@@ -53,6 +54,8 @@ with app.app_context():
 # Initialize email service
 init_mail(app)
 logger.info('Email service initialized')
+
+app.before_request(refuse_changes)
 
 # Register blueprints
 app.register_blueprint(admin_bp)
